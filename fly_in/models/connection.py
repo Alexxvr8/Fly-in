@@ -11,7 +11,7 @@ class Connection:
 
     @property
     def key(self) -> frozenset[str]:
-        return frozenset(self.zone_a, self.zone_b)
+        return frozenset({self.zone_a, self.zone_b})
 
     @property
     def name(self) -> str:
@@ -22,4 +22,4 @@ class Connection:
             return self.zone_b
         if zone_name == self.zone_b:
             return self.zone_a
-        raise ValueError(f"'{zone_name}' is not an end of {self.name()}")
+        raise ValueError(f"'{zone_name}' is not an end of {self.name}")
