@@ -34,16 +34,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    map_path : str = args.map_file
-    visual : bool = not args.visual
-    use_color: bool = args.no_color
+    map_path: str = args.map_file
+    visual: bool = args.visual
+    use_color: bool = not args.no_color
 
     try:
         print(f"map {map_path} \n")
         print(f"visual {visual} \n")
         print(f"color {use_color} \n")
     except OSError as error:
-        print(f"Error: {error}")
+        print(f"Error: {error}", file=sys.stderr)
         sys.exit(1)
 
 
