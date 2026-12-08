@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""..."""
+"""Command-line entry point for the Fly-in drone routing simulator."""
 
 import argparse
 import sys
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """   """
+    """Build the command-line argument parser.
+
+    Returns:
+        A parser that accepts the path to the map file and the
+        --visual and --no-color flags.
+    """
     parser = argparse.ArgumentParser(
         description="Route a fleet of drones from the start hub to the end hub"
         " in the minimum number of turns."
@@ -33,6 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    """Read the command-line arguments and start the program.
+
+    On failure, prints an error message to stderr and exits with
+    status 1.
+    """
     args = build_parser().parse_args()
     map_path: str = args.map_file
     visual: bool = args.visual
