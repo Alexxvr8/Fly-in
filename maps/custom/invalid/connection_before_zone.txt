@@ -1,0 +1,7 @@
+# Connection uses a zone defined later
+nb_drones: 2
+start_hub: start 0 0
+hub: mid 1 0
+connection: start-mid
+connection: mid-goal
+end_hub: goal 2 0

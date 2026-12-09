@@ -1,0 +1,7 @@
+# Metadata block without closing bracket
+nb_drones: 2
+start_hub: start 0 0
+hub: mid 1 0 [zone=restricted
+end_hub: goal 2 0
+connection: start-mid
+connection: mid-goal
