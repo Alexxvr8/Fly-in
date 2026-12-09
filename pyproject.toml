@@ -9,7 +9,7 @@ description = "Optimal drone routing through a network of zones (42 project)."
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "alvicent" }]
-dependencies = ["pygame>=2.5"]
+dependencies = ["pygame-ce>=2.5"]
 
 [project.optional-dependencies]
 dev = ["flake8>=7.0", "mypy>=1.10", "pytest>=8.0"]
