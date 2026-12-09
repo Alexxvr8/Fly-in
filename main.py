@@ -4,6 +4,9 @@
 import argparse
 import sys
 
+from fly_in.parsing.map_parser import MapParser
+from fly_in.errors import FlyInError
+
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line argument parser.
@@ -49,10 +52,15 @@ def main() -> None:
     use_color: bool = not args.no_color
 
     try:
-        print(f"map {map_path} \n")
-        print(f"visual {visual} \n")
-        print(f"color {use_color} \n")
-    except OSError as error:
+        drone_map = MapParser().parse_file(map_path)
+        print(f"drones = {drone_map.nb_drones}"
+              f"zones = {len(drone_map.zones)}"
+              f"connections = {len(drone_map.connections)}"
+              f"start = {drone_map.start_name}"
+              f"end = {drone_map.end_name}"
+              f"visual = {visual}"
+              f"color = {use_color}")
+    except FlyInError as error:
         print(f"Error: {error}", file=sys.stderr)
         sys.exit(1)
 
