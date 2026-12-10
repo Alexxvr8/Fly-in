@@ -27,3 +27,23 @@ class MapParseError(FlyInError):
 
 class UnsolvableMapError(FlyInError):
     """Raised when no path connects the start hub to the end hub."""
+
+
+class InvalidPlanError(FlyInError):
+    """Raised when a plan breaks a movement or capacity rule.
+
+    Attributes:
+        turn: Turn of the plan where the rule is broken.
+        reason: Human-readable description of the problem.
+    """
+
+    def __init__(self, turn: int, reason: str) -> None:
+        """Store the turn of the error and build its message.
+
+        Args:
+            turn: Turn of the plan where the rule is broken.
+            reason: Human-readable description of the problem.
+        """
+        self.turn = turn
+        self.reason = reason
+        super().__init__(f"turn {turn}: {reason}")
