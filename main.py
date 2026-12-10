@@ -6,6 +6,8 @@ import sys
 
 from fly_in.errors import FlyInError
 from fly_in.parsing.map_parser import MapParser
+from fly_in.graph.graph import Graph
+from fly_in.graph.shortest_path import ShortestPaths
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -53,11 +55,17 @@ def main() -> None:
 
     try:
         drone_map = MapParser().parse_file(map_path)
+        graph = Graph(drone_map)
+        shortest = ShortestPaths(graph)
+        route = shortest.path(graph.start, graph.end)
+        min_turns = shortest.distances_from(graph.start)[graph.end]
         print(f"drones={drone_map.nb_drones} "
               f"zones={len(drone_map.zones)} "
               f"connections={len(drone_map.connections)} "
               f"start={drone_map.start_name} end={drone_map.end_name} "
-              f"visual={visual} color={use_color}")
+              f"visual={visual} color={use_color} "
+              f"min_turns={min_turns} "
+              f"path={"->".join(route)}")
     except FlyInError as error:
         print(f"Error: {error}", file=sys.stderr)
         sys.exit(1)
