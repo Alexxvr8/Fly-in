@@ -1,111 +1,189 @@
-"""Plan model: the position of every drone at the end of every turn."""
+"""Validator that checks a plan against every rule of the subject."""
 
-from dataclasses import dataclass
-
+from fly_in.errors import InvalidPlanError
+from fly_in.graph.graph import Graph
 from fly_in.models.connection import Connection
+from fly_in.simulation.plan import Plan, Position
+from fly_in.simulation.state import Occupancy
 
 
-@dataclass(frozen=True)
-class Position:
-    """Where a drone is at the end of a turn.
+class PlanValidator:
+    """Checks that a plan respects every movement and capacity rule.
 
-    A drone is either inside a zone, or on a connection on its way to a
-    restricted zone.
-
-    Attributes:
-        zone: Zone the drone is in, or is flying to when in transit.
-        via: Connection the drone is flying over, or None if the drone
-            is inside the zone.
-    """
-
-    zone: str
-    via: Connection | None = None
-
-    @property
-    def in_transit(self) -> bool:
-        """Whether the drone is on a connection toward a restricted zone."""
-        return self.via is not None
-
-    @property
-    def label(self) -> str:
-        """Name used in the simulation output.
-
-        Returns:
-            The connection name when in transit, the zone name otherwise.
-        """
-        if self.via is not None:
-            return self.via.name
-        return self.zone
-
-
-class Plan:
-    """Turn-by-turn positions of every drone.
-
-    Turn 0 is the initial state, with every drone at the start hub.
+    The validator does not know how the plan was built, so it can check
+    the output of any pathfinding algorithm.
 
     Attributes:
-        _routes: Positions of each drone at each turn; _routes[0] holds
-            the positions of drone 1.
+        _graph: The graph of the map the plan is checked against.
     """
 
-    def __init__(self, routes: list[list[Position]]) -> None:
-        """Store the positions of every drone.
+    def __init__(self, graph: Graph) -> None:
+        """Store the graph to check plans against.
 
         Args:
-            routes: One list of positions per drone, all with the same
-                length (number of turns + 1).
+            graph: The graph of the map.
         """
-        self._routes = routes
+        self._graph = graph
 
-    @property
-    def nb_drones(self) -> int:
-        """Number of drones in the plan."""
-        return len(self._routes)
+    def _find_connection(self, source: str, target: str) -> Connection | None:
+        """Return the connection between two neighbor zones.
 
-    @property
-    def nb_turns(self) -> int:
-        """Number of turns of the plan, without the initial turn 0."""
-        if not self._routes:
-            return 0
-        return len(self._routes[0]) - 1
+        Args:
+            source: Zone the drone leaves.
+            target: Zone the drone enters.
 
-    def position(self, drone_id: int, turn: int) -> Position:
-        """Return where a drone is at the end of a turn.
+        Returns:
+            The connection from source to target, or None if the zones
+            are not neighbors.
+        """
+        for neighbor, connection in self._graph.neighbors(source):
+            if neighbor == target:
+                return connection
+        return None
+
+    def _check_shape(self, plan: Plan) -> None:
+        """Check that the plan has one full route per drone of the map.
+
+        Args:
+            plan: The plan to check.
+
+        Raises:
+            InvalidPlanError: If the number of drones is wrong or the
+                routes do not all have the same length.
+        """
+        if plan.nb_drones != self._graph.nb_drones:
+            raise InvalidPlanError(
+                0, f"plan has {plan.nb_drones} drones, "
+                   f"expected {self._graph.nb_drones}")
+
+        expected_length = plan.nb_turns + 1
+        for drone_id in range(1, plan.nb_drones + 1):
+            length = plan.route_length(drone_id)
+            if length != expected_length:
+                raise InvalidPlanError(
+                    0, f"drone D{drone_id} has {length} positions, "
+                       f"expected {expected_length}")
+
+    def _check_endpoints(self, plan: Plan) -> None:
+        """Check that every drone starts at the start and ends at the end.
+
+        Args:
+            plan: The plan to check.
+
+        Raises:
+            InvalidPlanError: If a drone does not start at the start hub
+                or is not at the end hub after the last turn.
+        """
+        start = Position(self._graph.start)
+        end = Position(self._graph.end)
+
+        for drone_id in range(1, plan.nb_drones + 1):
+            if plan.position(drone_id, 0) != start:
+                raise InvalidPlanError(
+                    0, f"drone D{drone_id} does not start at the start hub")
+            if plan.position(drone_id, plan.nb_turns) != end:
+                raise InvalidPlanError(
+                    plan.nb_turns,
+                    f"drone D{drone_id} is not at the end hub "
+                    f"after the last turn")
+
+    def _check_move(self, drone_id: int, before: Position, after: Position,
+                    turn: int, occupancy: Occupancy) -> None:
+        """Check one step of one drone and count the connection it uses.
 
         Args:
             drone_id: Drone number, starting at 1.
-            turn: Turn number, 0 being the initial state.
+            before: Position of the drone at the previous turn.
+            after: Position of the drone at this turn.
+            turn: Turn number, used in error messages.
+            occupancy: Counters of the turn, updated with the connection
+                used by the drone, if any.
 
-        Returns:
-            The position of the drone.
+        Raises:
+            InvalidPlanError: If the step breaks a movement rule.
         """
-        return self._routes[drone_id - 1][turn]
+        if before.via is not None:
+            if after != Position(before.zone):
+                raise InvalidPlanError(
+                    turn, f"drone D{drone_id} must reach '{before.zone}' "
+                          f"one turn after starting to fly to it")
+            return
 
-    def route_length(self, drone_id: int) -> int:
-        """Return how many positions a drone has in the plan.
+        if before.zone == self._graph.end:
+            if after != before:
+                raise InvalidPlanError(
+                    turn, f"drone D{drone_id} moved after being delivered")
+            return
+
+        if after == before:
+            return
+
+        if after.via is not None:
+            if self._graph.entry_cost(after.zone) != 2:
+                raise InvalidPlanError(
+                    turn, f"drone D{drone_id} can only fly over a "
+                          f"connection toward a restricted zone")
+            if (after.zone, after.via) not in self._graph.neighbors(
+                    before.zone):
+                raise InvalidPlanError(
+                    turn, f"drone D{drone_id} cannot fly from "
+                          f"'{before.zone}' to '{after.zone}' "
+                          f"over '{after.label}'")
+            occupancy.add_link(after.via)
+            return
+
+        connection = self._find_connection(before.zone, after.zone)
+        if connection is None:
+            raise InvalidPlanError(
+                turn, f"drone D{drone_id} cannot move from "
+                      f"'{before.zone}' to '{after.zone}'")
+        if self._graph.entry_cost(after.zone) == 2:
+            raise InvalidPlanError(
+                turn, f"drone D{drone_id} must fly over a connection "
+                      f"to enter restricted zone '{after.zone}'")
+        occupancy.add_link(connection)
+
+    def _check_capacities(self, occupancy: Occupancy, turn: int) -> None:
+        """Check the zone and connection counts of a turn.
 
         Args:
-            drone_id: Drone number, starting at 1.
+            occupancy: Counters of the turn.
+            turn: Turn number, used in error messages.
 
-        Returns:
-            The number of positions of the drone, turn 0 included.
+        Raises:
+            InvalidPlanError: If a zone or a connection is over capacity.
         """
-        return len(self._routes[drone_id - 1])
+        for zone, count in occupancy.zone_counts.items():
+            capacity = self._graph.capacity(zone)
+            if count > capacity:
+                raise InvalidPlanError(
+                    turn, f"zone '{zone}' holds {count} drones, "
+                          f"capacity {capacity}")
+        for connection, count in occupancy.link_counts.items():
+            if count > connection.max_link_capacity:
+                raise InvalidPlanError(
+                    turn, f"connection '{connection.name}' is used by "
+                          f"{count} drones, "
+                          f"capacity {connection.max_link_capacity}")
 
-    def moves(self, turn: int) -> list[tuple[int, Position]]:
-        """Return the drones that move during a turn.
+    def validate(self, plan: Plan) -> None:
+        """Check a whole plan, turn by turn.
 
         Args:
-            turn: Turn number, from 1 to nb_turns.
+            plan: The plan to check.
 
-        Returns:
-            Pairs of drone number and new position, for every drone whose
-            position changed since the previous turn.
+        Raises:
+            InvalidPlanError: If the plan breaks any rule, with the turn
+                where it happens.
         """
-        result: list[tuple[int, Position]] = []
-        for drone_id in range(1, self.nb_drones + 1):
-            before = self.position(drone_id, turn - 1)
-            after = self.position(drone_id, turn)
-            if before != after:
-                result.append((drone_id, after))
-        return result
+        self._check_shape(plan)
+        self._check_endpoints(plan)
+        for turn in range(1, plan.nb_turns + 1):
+            occupancy = Occupancy()
+            for drone_id in range(1, plan.nb_drones + 1):
+                before = plan.position(drone_id, turn - 1)
+                after = plan.position(drone_id, turn)
+                self._check_move(drone_id, before, after, turn, occupancy)
+                if after.via is None:
+                    occupancy.add_zone(after.zone)
+            self._check_capacities(occupancy, turn)
