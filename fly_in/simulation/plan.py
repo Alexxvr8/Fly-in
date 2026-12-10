@@ -81,6 +81,17 @@ class Plan:
         """
         return self._routes[drone_id - 1][turn]
 
+    def route_length(self, drone_id: int) -> int:
+        """Return how many positions a drone has in the plan.
+
+        Args:
+            drone_id: Drone number, starting at 1.
+
+        Returns:
+            The number of positions of the drone, turn 0 included.
+        """
+        return len(self._routes[drone_id - 1])
+
     def moves(self, turn: int) -> list[tuple[int, Position]]:
         """Return the drones that move during a turn.
 
