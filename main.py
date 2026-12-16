@@ -2,12 +2,15 @@
 """Command-line entry point for the Fly-in drone routing simulator."""
 
 import argparse
+import os
 import sys
 
 from fly_in.errors import FlyInError
 from fly_in.graph.graph import Graph
 from fly_in.parsing.map_parser import MapParser
 from fly_in.planning.planner import Planner
+from fly_in.render.colors import ColorPalette
+from fly_in.render.terminal import TerminalRenderer
 from fly_in.simulation.validator import PlanValidator
 
 
@@ -59,12 +62,12 @@ def main() -> None:
         graph = Graph(drone_map)
         plan = Planner(graph).plan()
         PlanValidator(graph).validate(plan)
-        for turn in range(1, plan.nb_turns + 1):
-            moves = plan.moves(turn)
-            print(" ".join(f"D{drone}-{position.label}"
-                           for drone, position in moves))
-        print(f"turns={plan.nb_turns} visual={visual} color={use_color}",
-              file=sys.stderr)
+        palette = ColorPalette(ColorPalette.should_use_color(use_color))
+        TerminalRenderer(graph, palette).render(plan)
+        if visual:
+            from fly_in.render.pygame_viewer.viewer import PygameViewer
+            PygameViewer(graph, drone_map,
+                         os.path.basename(map_path)).render(plan)
     except FlyInError as error:
         print(f"Error: {error}", file=sys.stderr)
         sys.exit(1)
