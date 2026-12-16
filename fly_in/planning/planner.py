@@ -86,11 +86,23 @@ class Planner:
         distances_from = shortest.distances_from(self._graph.start)
         distances_to = shortest.distances_to(self._graph.end)
 
-        horizon = distances_from[self._graph.end]
-        max_horizon = horizon + 2 * self._graph.nb_drones
-        while horizon <= max_horizon:
-            if self._try_horizon(horizon, distances_from, distances_to):
-                return self._build_plan(horizon, distances_from,
-                                        distances_to)
-            horizon += 1
-        raise UnsolvableMapError("no plan found within the turn limit")
+        lowest = distances_from[self._graph.end]
+        max_horizon = lowest + 2 * self._graph.nb_drones
+        know_bad = lowest - 1
+        horizon = lowest
+        step = 1
+
+        while not self._try_horizon(horizon, distances_from, distances_to):
+            know_bad = horizon
+            if horizon == max_horizon:
+                raise UnsolvableMapError("no plan found within the turn limit")
+            horizon = min(horizon + step, max_horizon)
+            step *= 2
+
+        while horizon - know_bad > 1:
+            middle = (know_bad + horizon) // 2
+            if self._try_horizon(middle, distances_from, distances_to):
+                horizon = middle
+            else:
+                know_bad = middle
+        return self._build_plan(horizon, distances_from, distances_to)
