@@ -65,7 +65,13 @@ def main() -> None:
         palette = ColorPalette(ColorPalette.should_use_color(use_color))
         TerminalRenderer(graph, palette).render(plan)
         if visual:
-            from fly_in.render.pygame_viewer.viewer import PygameViewer
+            try:
+                from fly_in.render.pygame_viewer.viewer import PygameViewer
+            except ImportError as error:
+                raise FlyInError(
+                    "pygame is not installed, run 'make install' and"
+                    " use the virtual environment"
+                ) from error
             PygameViewer(graph, drone_map,
                          os.path.basename(map_path)).render(plan)
     except FlyInError as error:
