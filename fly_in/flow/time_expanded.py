@@ -33,8 +33,10 @@ class TimeExpandedNetwork:
     edge from a zone to the same zone at the next turn. Every connection
     gets one shared node pair per turn, with the link capacity, used by
     the drones crossing it in both directions. Moving to a restricted
-    zone lands two turns later. Zone-turn pairs that cannot be part of a
-    path of at most horizon turns are not created.
+    zone lands two turns later. Entering a zone costs 1, or 0 for a
+    priority zone, so a minimum-cost flow prefers priority zones.
+    Zone-turn pairs that cannot be part of a path of at most horizon
+    turns are not created.
 
     Attributes:
         _graph: The graph of the map.
@@ -151,9 +153,10 @@ class TimeExpandedNetwork:
                                        connection.max_link_capacity)
             self._network.add_edge(self._node("out", source, turn),
                                    link_in, self._graph.nb_drones)
+            entry_cost = 0 if self._graph.is_priority(target) else 1
             self._network.add_edge(link_out,
                                    self._node("in", target, arrival),
-                                   self._graph.nb_drones)
+                                   self._graph.nb_drones, entry_cost)
 
     def _add_connections(self) -> None:
         """Add the link nodes of every connection for every turn."""

@@ -60,8 +60,11 @@ def main() -> None:
         plan = Planner(graph).plan()
         PlanValidator(graph).validate(plan)
         for turn in range(1, plan.nb_turns + 1):
-            print(" ".join(f"D{drone}-{position.label}" for drone, position in plan.moves(turn)))
-        print(f"turns={plan.nb_turns} visual={visual} color={use_color}", file=sys.stderr)
+            moves = plan.moves(turn)
+            print(" ".join(f"D{drone}-{position.label}"
+                           for drone, position in moves))
+        print(f"turns={plan.nb_turns} visual={visual} color={use_color}",
+              file=sys.stderr)
     except FlyInError as error:
         print(f"Error: {error}", file=sys.stderr)
         sys.exit(1)

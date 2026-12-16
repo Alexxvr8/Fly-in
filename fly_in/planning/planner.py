@@ -1,7 +1,7 @@
 """Planner that finds the optimal plan for a map."""
 
 from fly_in.errors import UnsolvableMapError
-from fly_in.flow.max_flow import MaxFlow
+from fly_in.flow.max_flow import MaxFlow, MinCostFlow
 from fly_in.flow.time_expanded import TimeExpandedNetwork
 from fly_in.graph.graph import Graph
 from fly_in.graph.shortest_path import ShortestPaths
@@ -14,7 +14,9 @@ class Planner:
 
     The number of turns starts at the time a single drone needs and
     grows by one until a max-flow on the time-expanded network carries
-    every drone. The first number that works is the optimum.
+    every drone. The first number that works is the optimum. For that
+    number, a minimum-cost flow then picks, among all optimal plans,
+    the one that goes through the most priority zones.
 
     Attributes:
         _graph: The graph of the map.
@@ -31,7 +33,7 @@ class Planner:
     def _try_horizon(
         self, horizon: int, distances_from: dict[str, int],
         distances_to: dict[str, int]
-    ) -> TimeExpandedNetwork | None:
+    ) -> bool:
         """Check whether every drone can arrive within a number of turns.
 
         Args:
@@ -40,15 +42,33 @@ class Planner:
             distances_to: Minimum turns from each zone to the end hub.
 
         Returns:
-            The network with its flow if every drone fits, None otherwise.
+            True if a max-flow carries every drone.
         """
         expanded = TimeExpandedNetwork(self._graph, horizon, distances_from,
                                        distances_to)
         flow = MaxFlow(expanded.network).run(expanded.source, expanded.sink,
                                              self._graph.nb_drones)
-        if flow == self._graph.nb_drones:
-            return expanded
-        return None
+        return flow == self._graph.nb_drones
+
+    def _build_plan(
+        self, horizon: int, distances_from: dict[str, int],
+        distances_to: dict[str, int]
+    ) -> Plan:
+        """Build the plan that uses the most priority zones.
+
+        Args:
+            horizon: Number of turns of the plan, already known to fit.
+            distances_from: Minimum turns from the start hub to each zone.
+            distances_to: Minimum turns from each zone to the end hub.
+
+        Returns:
+            The plan given by a minimum-cost flow on a fresh network.
+        """
+        expanded = TimeExpandedNetwork(self._graph, horizon, distances_from,
+                                       distances_to)
+        MinCostFlow(expanded.network).run(expanded.source, expanded.sink,
+                                          self._graph.nb_drones)
+        return FlowDecomposer(expanded, self._graph.nb_drones).decompose()
 
     def plan(self) -> Plan:
         """Compute the optimal plan.
@@ -69,10 +89,8 @@ class Planner:
         horizon = distances_from[self._graph.end]
         max_horizon = horizon + 2 * self._graph.nb_drones
         while horizon <= max_horizon:
-            expanded = self._try_horizon(horizon, distances_from,
-                                         distances_to)
-            if expanded is not None:
-                return FlowDecomposer(expanded,
-                                      self._graph.nb_drones).decompose()
+            if self._try_horizon(horizon, distances_from, distances_to):
+                return self._build_plan(horizon, distances_from,
+                                        distances_to)
             horizon += 1
         raise UnsolvableMapError("no plan found within the turn limit")
