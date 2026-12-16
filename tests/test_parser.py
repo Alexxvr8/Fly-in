@@ -94,8 +94,8 @@ INVALID_CASES: list[tuple[list[str], int, str]] = [
      "missing start_hub"),
     (["nb_drones: 1", "start_hub: s 0 0"], 2,
      "missing end_hub"),
-    ([], 0,
-     "missing 'nb_drones' line"),
+    ([], 1,
+     "the map file is empty"),
     (["# only a comment", ""], 2,
      "missing 'nb_drones' line"),
 ]

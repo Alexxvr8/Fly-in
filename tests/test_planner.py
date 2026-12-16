@@ -26,6 +26,10 @@ OPTIMUM: list[tuple[str, int]] = [
     ("hard/03_ultimate_challenge.txt", 26),
     ("challenger/01_the_impossible_dream.txt", 43),
     ("custom/valid/subject_example.txt", 5),
+    ("custom/valid/edge_single_drone.txt", 3),
+    ("custom/valid/edge_direct_link.txt", 5),
+    ("custom/valid/edge_bottleneck.txt", 12),
+    ("custom/valid/edge_huge_capacity.txt", 2),
 ]
 
 
