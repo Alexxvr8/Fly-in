@@ -9,7 +9,7 @@ MYPY_FLAGS	:= --warn-return-any --warn-unused-ignores \
 			   --ignore-missing-imports --disallow-untyped-defs \
 			   --check-untyped-defs
 
-.PHONY: all install run visual debug test lint lint-strict clean fclean re
+.PHONY: all install run visual debug test bench lint lint-strict clean fclean re
 
 all: install
 
@@ -29,6 +29,9 @@ debug:
 
 test:
 	$(PY) -m pytest
+
+bench:
+	$(PY) -m pytest tests/test_benchmarks.py -v --durations=0
 
 lint:
 	$(PY) -m flake8 .
