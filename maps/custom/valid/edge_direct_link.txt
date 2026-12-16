@@ -1,0 +1,7 @@
+# Edge case: start linked straight to the goal by one connection
+nb_drones: 5
+
+start_hub: start 0 0 [color=green]
+end_hub: goal 1 0 [color=yellow]
+
+connection: start-goal

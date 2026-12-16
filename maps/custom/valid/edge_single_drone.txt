@@ -1,0 +1,11 @@
+# Edge case: a single drone on a straight path
+nb_drones: 1
+
+start_hub: start 0 0 [color=green]
+hub: a 1 0
+hub: b 2 0
+end_hub: goal 3 0 [color=yellow]
+
+connection: start-a
+connection: a-b
+connection: b-goal

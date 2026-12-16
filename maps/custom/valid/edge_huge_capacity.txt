@@ -1,0 +1,9 @@
+# Edge case: capacities so high that they never limit the drones
+nb_drones: 50
+
+start_hub: start 0 0 [color=green]
+hub: a 1 0 [color=cyan max_drones=1000000]
+end_hub: goal 2 0 [color=yellow]
+
+connection: start-a [max_link_capacity=1000000]
+connection: a-goal [max_link_capacity=1000000]

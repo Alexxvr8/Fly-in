@@ -1,0 +1,14 @@
+# Edge case: two wide branches that merge into a one-drone bottleneck
+nb_drones: 10
+
+start_hub: start 0 0 [color=green]
+hub: up 1 1 [color=blue max_drones=10]
+hub: down 1 -1 [color=blue max_drones=10]
+hub: neck 2 0 [color=red]
+end_hub: goal 3 0 [color=yellow]
+
+connection: start-up [max_link_capacity=10]
+connection: start-down [max_link_capacity=10]
+connection: up-neck
+connection: down-neck
+connection: neck-goal

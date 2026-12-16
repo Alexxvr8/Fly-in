@@ -212,9 +212,12 @@ class MapParser:
             The complete map.
 
         Raises:
-            MapParseError: If nb_drones, the start hub or the end hub is
-                missing.
+            MapParseError: If the file is empty, or if nb_drones, the
+                start hub or the end hub is missing.
         """
+        if line_count == 0:
+            raise MapParseError(1, "the map file is empty")
+
         nb_drones = self._nb_drones
         start_name = self._start_name
         end_name = self._end_name
