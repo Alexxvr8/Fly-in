@@ -73,6 +73,13 @@ class Planner:
     def plan(self) -> Plan:
         """Compute the optimal plan.
 
+        The number of turns that fits is searched by galloping: horizons
+        lowest, lowest + 1, lowest + 3, lowest + 7... are tried until
+        one fits, and then a binary search finds the smallest one
+        between the last that failed and the first that fitted. This
+        works because a plan that fits in T turns also fits in T + 1,
+        and it needs far fewer max-flow runs than trying every horizon.
+
         Returns:
             A plan that delivers every drone in the minimum number of
             turns.
@@ -88,21 +95,21 @@ class Planner:
 
         lowest = distances_from[self._graph.end]
         max_horizon = lowest + 2 * self._graph.nb_drones
-        know_bad = lowest - 1
+        known_bad = lowest - 1
         horizon = lowest
         step = 1
 
         while not self._try_horizon(horizon, distances_from, distances_to):
-            know_bad = horizon
+            known_bad = horizon
             if horizon == max_horizon:
                 raise UnsolvableMapError("no plan found within the turn limit")
             horizon = min(horizon + step, max_horizon)
             step *= 2
 
-        while horizon - know_bad > 1:
-            middle = (know_bad + horizon) // 2
+        while horizon - known_bad > 1:
+            middle = (known_bad + horizon) // 2
             if self._try_horizon(middle, distances_from, distances_to):
                 horizon = middle
             else:
-                know_bad = middle
+                known_bad = middle
         return self._build_plan(horizon, distances_from, distances_to)
